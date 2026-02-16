@@ -1,0 +1,9 @@
+{
+    "timestamp": "2026-02-16T14:52:12.844205",
+    "merchant_id": "restaurante_nicolas",
+    "priority": "MEDIUM",
+    "issue_type": "insufficient_funds",
+    "suggested_action": "Notificar Lojista",
+    "auto_message_draft": "Olá, restaurante_nicolas! Notamos algumas tentativas de venda negadas por 'Saldo Insuficiente'. Isso geralmente acontece quando o cartão do cliente não passa. Dica: Tente sugerir o pagamento via Pix ou Link de Pagamento para não perder a venda!",
+    "status": "OPEN"
+}

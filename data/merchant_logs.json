@@ -1,0 +1,7 @@
+[
+  {"id": 1, "m_id": "restaurante_nicolas", "timestamp": "2026-02-16 12:00", "amount": 150.00, "status": "approved", "method": "debit"},
+  {"id": 2, "m_id": "restaurante_nicolas", "timestamp": "2026-02-16 12:15", "amount": 200.00, "status": "approved", "method": "credit"},
+  {"id": 3, "m_id": "restaurante_nicolas", "timestamp": "2026-02-16 12:30", "amount": 80.00, "status": "approved", "method": "pix"},
+  {"id": 4, "m_id": "restaurante_nicolas", "timestamp": "2026-02-16 13:00", "amount": 1000.00, "status": "declined", "error_code": "insufficient_funds", "method": "infinite_tap"},
+  {"id": 5, "m_id": "restaurante_nicolas", "timestamp": "2026-02-16 13:05", "amount": 1000.00, "status": "declined", "error_code": "insufficient_funds", "method": "infinite_tap"}
+]
