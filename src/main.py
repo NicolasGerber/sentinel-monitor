@@ -42,11 +42,11 @@ def save_ticket(merchant, strategy, error_details):
         logging.error(f"❌ Falha ao salvar ticket em {ticket_path}. Erro: {e}")
 
 def run_sentinel():
-    parser = argparse.ArgumentParser(description='Sentinel Monitor - Ferramenta de Análise CSE')
+    parser = argparse.ArgumentParser(description='Sentinel Monitor - Ferramenta de Análise')
     parser.add_argument('--file', type=str, default=DEFAULT_DATA_PATH,
                         help='Caminho do arquivo de log (JSON)')
-    parser.add_argument('--threshold', type=float, default=0.5,
-                        help='Sensibilidade do alerta (0.0 a 1.0). Ex: 0.8 para alertas mais sensíveis.')
+    parser.add_argument('--threshold', type=float, default=0.9,
+                        help='Sensibilidade do alerta (0.0 a 1.0).')
 
     args = parser.parse_args()
 
