@@ -1,11 +1,21 @@
 import json
 import os
+import re
 import time
 import argparse
 import logging
 from datetime import datetime
 from detector import check_anomaly
 from strategies import get_resolution_strategy
+
+
+def _sanitize_merchant(merchant: str) -> str:
+    """Remove caracteres perigosos para evitar path traversal e injeção."""
+    if not isinstance(merchant, str):
+        return "lojista_desconhecido"
+    # Permite apenas alfanuméricos, underscore e hífen
+    sanitized = re.sub(r"[^\w\-]", "_", merchant)
+    return sanitized[:64] if sanitized else "lojista_desconhecido"
 
 
 logging.basicConfig(
@@ -19,9 +29,10 @@ DEFAULT_DATA_PATH = os.path.join(BASE_DIR, '..', 'data', 'merchant_logs.json')
 
 
 def save_ticket(merchant, strategy, error_details):
+    safe_merchant = _sanitize_merchant(merchant)
     ticket_data = {
         "timestamp": datetime.now().isoformat(),
-        "merchant_id": merchant,
+        "merchant_id": safe_merchant,
         "priority": strategy['severity'],
         "issue_type": error_details['error'],
         "suggested_action": strategy['action'],
@@ -29,7 +40,7 @@ def save_ticket(merchant, strategy, error_details):
         "status": "OPEN"
     }
 
-    filename = f"ticket_{merchant}_{int(time.time())}.json"
+    filename = f"ticket_{safe_merchant}_{int(time.time())}.json"
     ticket_dir = os.path.join(BASE_DIR, '..', 'data')
     ticket_path = os.path.join(ticket_dir, filename)
 
@@ -64,29 +75,36 @@ def run_sentinel():
         logging.error("O arquivo JSON está corrompido ou mal formatado.")
         return
 
+    if not isinstance(logs, list) or not logs:
+        logging.error("O arquivo de logs está vazio ou não é uma lista válida.")
+        return
+
     has_anomaly, rate = check_anomaly(logs, threshold=args.threshold)
 
     if has_anomaly:
         logging.warning(
             f"Anomalia detectada! Taxa de sucesso atual: {rate * 100:.1f}% (Abaixo do limite de {args.threshold * 100}%)")
 
-        failed_logs = [t for t in logs if t['status'] == 'declined']
+        failed_logs = [t for t in logs if isinstance(t, dict) and str(t.get("status", "")).lower() == "declined"]
 
         if failed_logs:
-            errors = [t['error_code'] for t in failed_logs]
-            most_common_error = max(set(errors), key=errors.count)
-            merchant_name = logs[0]['m_id']
+            errors = [t.get("error_code") for t in failed_logs if t.get("error_code") is not None]
+            if not errors:
+                logging.warning("Anomalia detectada, mas nenhum error_code encontrado nas transações recusadas.")
+            else:
+                most_common_error = max(set(errors), key=errors.count)
+                merchant_name = str(logs[0].get("m_id", "lojista_desconhecido"))
 
-            logging.info(f"Erro principal identificado: {most_common_error}")
+                logging.info(f"Erro principal identificado: {most_common_error}")
 
-            strategy = get_resolution_strategy(most_common_error, merchant_name)
+                strategy = get_resolution_strategy(most_common_error, merchant_name)
 
-            logging.info("-" * 40)
-            logging.info(f"AÇÃO RECOMENDADA: {strategy['action']}")
-            logging.info(f"MENSAGEM SUGERIDA: \"{strategy['message_template']}\"")
-            logging.info("-" * 40)
+                logging.info("-" * 40)
+                logging.info(f"AÇÃO RECOMENDADA: {strategy['action']}")
+                logging.info(f"MENSAGEM SUGERIDA: \"{strategy['message_template']}\"")
+                logging.info("-" * 40)
 
-            save_ticket(merchant_name, strategy, {"error": most_common_error})
+                save_ticket(merchant_name, strategy, {"error": most_common_error})
         else:
             logging.warning("Anomalia detectada, mas sem códigos de erro explícitos.")
     else:

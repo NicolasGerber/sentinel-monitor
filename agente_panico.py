@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import time
 
@@ -30,6 +31,15 @@ def simular_whatsapp(merchant: str, mensagem: str) -> None:
     print("=" * 60)
 
 
+def _sanitize_prompt_input(value: str, max_len: int = 200) -> str:
+    """Reduz risco de prompt injection: trunca e remove caracteres de controle."""
+    if not isinstance(value, str):
+        return ""
+    # Remove quebras de linha e caracteres de controle
+    sanitized = re.sub(r"[\r\n\t]", " ", value)
+    return sanitized.strip()[:max_len]
+
+
 def extrair_dados_ticket(ticket_path: str) -> dict | None:
     """
     Lê o JSON do ticket e extrai merchant, erro e acao_sugerida.
@@ -50,6 +60,10 @@ def extrair_dados_ticket(ticket_path: str) -> dict | None:
 
 def gerar_mensagem_whatsapp(merchant: str, erro: str, acao_sugerida: str) -> str | None:
     """Usa o Gemini para criar uma mensagem de WhatsApp empática em português."""
+    merchant = _sanitize_prompt_input(merchant, 64)
+    erro = _sanitize_prompt_input(erro, 100)
+    acao_sugerida = _sanitize_prompt_input(acao_sugerida, 200)
+
     prompt = f"""Você é um assistente de suporte focado em acalmar lojistas brasileiros.
 
 Contexto do ticket:
@@ -122,12 +136,34 @@ class TicketHandler(FileSystemEventHandler):
             processar_ticket(path)
 
 
+def listar_tickets_pendentes() -> list[str]:
+    """Lista arquivos ticket_*.json na pasta data/ (exclui processed/)."""
+    if not os.path.isdir(DATA_DIR):
+        return []
+    return [
+        os.path.join(DATA_DIR, nome)
+        for nome in os.listdir(DATA_DIR)
+        if nome.startswith("ticket_") and nome.endswith(".json")
+        and os.path.isfile(os.path.join(DATA_DIR, nome))
+    ]
+
+
 def iniciar_patrulha() -> None:
     """Inicia o monitoramento contínuo da pasta data/ com watchdog."""
     os.makedirs(DATA_DIR, exist_ok=True)
 
     print("🛡️ Agente Pânico: Monitorando pasta data/ com watchdog...")
     print(f"   Pasta: {DATA_DIR}")
+    print("-" * 60)
+
+    # Processa tickets existentes antes de iniciar o watchdog
+    pendentes = listar_tickets_pendentes()
+    if pendentes:
+        print(f"   Processando {len(pendentes)} ticket(s) pendente(s)...")
+        for ticket_path in sorted(pendentes):
+            processar_ticket(ticket_path)
+        print("-" * 60)
+
     print("   Aguardando novos tickets (Ctrl+C para encerrar).")
     print("-" * 60)
 
