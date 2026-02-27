@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  # O nosso "Observador"
+  sentinel:
+    build: .
+    volumes:
+      - .:/app
+    environment:
+      - REDIS_HOST=redis_db
+      - CHURN_THRESHOLD=0.15 # Alerta se o churn subir 15%
+    depends_on:
+      - redis_db
+
+  # Onde o Sentinel guarda os alertas para o Agente Pânico
+  redis_db:
+    image: redis:alpine
+    ports:
+      - "6379:6379"

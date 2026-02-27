@@ -3,3 +3,16 @@
 /workspace.xml
 # Editor-based HTTP Client requests
 /httpRequests/
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# IDEs
+.idea/
+.vscode/
+
+# Logs e Dados Temporários
+data/ticket_*.json
+!data/processed/
+transacoes.log
